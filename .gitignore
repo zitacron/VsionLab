@@ -1,0 +1,46 @@
+# Local workspaces and exports
+/data/
+/exports/
+/runs/
+*.db
+*.db-*
+*.sqlite*
+*.pt
+*.pth
+*.resume
+*.vsion-pair
+*.pem
+*.key
+.env
+.env.*
+/probe.json
+/training.json
+/detection.json
+/conv-relu.json
+/test-results/
+/playwright-report/
+
+# Development
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.pytest_cache/
+.coverage
+build/
+dist/
+*.egg-info/
+graphify-out/
+.DS_Store
+.idea/
+.vscode/
+
+# Credentials and local diagnostics
+auth.json
+.credentials.json
+*.log
+*.pt.tmp
+*.resume.tmp
+*.safetensors
+*.onnx

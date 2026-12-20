@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'"
+    />
+    <title>Annotate · Vsion Lab</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="studio.css" />
+    <script defer src="studio.js"></script>
+    <script defer src="canvas.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="row project">
+        <button
+          id="back"
+          data-icon="left"
+          aria-label="Back to project"
+          title="Back to project"
+        ></button>
+        <h1 title="Vsion Lab">
+          <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+            <rect x="0" y="0" width="32" height="32" rx="9" fill="#6942df" />
+            <path fill="white" d="M5 8h6l6 12-3 6zm15 0h7l-8 16-3-6z" /></svg
+          ><span>Vsion Lab</span>
+        </h1>
+        <span class="divider"></span>
+        <select id="sets" aria-label="Dataset"></select>
+        <button
+          id="create"
+          data-icon="plus"
+          title="New dataset"
+          aria-label="New dataset"
+        ></button>
+        <button
+          id="import"
+          data-icon="upload"
+          title="Import images"
+          aria-label="Import images"
+        ></button>
+        <input
+          id="files"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          multiple
+          hidden
+        />
+      </div>
+      <div class="row nav">
+        <button
+          id="prev"
+          data-icon="left"
+          aria-label="Previous image"
+          title="Previous image (←)"
+        ></button>
+        <span id="position"></span>
+        <button
+          id="next"
+          data-icon="right"
+          aria-label="Next image"
+          title="Next image (→)"
+        ></button>
+      </div>
+      <div class="row actions">
+        <button id="save" title="Save now (Ctrl S)" disabled>
+          <span id="state" role="status"></span>
+        </button>
+        <button
+          id="export"
+          data-icon="download"
+          aria-label="Export dataset"
+          title="Export dataset"
+          disabled
+        >
+          <span>Export</span>
+        </button>
+        <button
+          id="done"
+          class="primary"
+          disabled
+          title="Mark reviewed and advance (Enter)"
+        >
+          <span>Done &amp; next</span><kbd>↵</kbd>
+        </button>
+      </div>
+    </header>
+    <main>
+      <aside id="sidebar" aria-label="Labeling panel">
+        <div class="row panelHead">
+          <h2>Annotate</h2>
+          <button
+            id="collapse"
+            data-icon="collapse"
+            title="Collapse sidebar"
+            aria-label="Collapse sidebar"
+          ></button>
+        </div>
+        <div class="tabs">
+          <button id="objects" aria-pressed="true">Objects</button
+          ><button id="tags" aria-pressed="false">Image tags</button
+          ><button id="ocr" aria-pressed="false">OCR</button>
+        </div>
+        <div id="scroll">
+          <section id="classPanel">
+            <div class="row sectionTitle">
+              <h3>Classes</h3>
+              <button
+                id="newClass"
+                data-icon="plus"
+                title="Add a class"
+                aria-label="Add class"
+              ></button>
+            </div>
+            <label class="search" data-icon="search"
+              ><input
+                type="search"
+                id="search"
+                aria-label="Search classes"
+                placeholder="Search classes"
+            /></label>
+            <div id="labels"></div>
+            <p id="labelHint" class="hint"></p>
+          </section>
+          <section id="objectPanel">
+            <div class="row sectionTitle">
+              <h3>Annotations <span id="boxCount"></span></h3>
+              <button
+                id="visibility"
+                data-icon="eye"
+                aria-label="Hide annotations"
+                title="Hide annotations (H)"
+              ></button>
+            </div>
+            <div id="regions"></div>
+            <button id="repeat" class="outline full" hidden>
+              Repeat previous boxes <kbd>R</kbd>
+            </button>
+          </section>
+          <section id="ocrPanel" hidden>
+            <div class="row sectionTitle">
+              <h3>Local OCR</h3>
+              <span class="hint">Tesseract</span>
+            </div>
+            <div class="row">
+              <select id="lang" aria-label="OCR language"></select
+              ><button id="read" class="primary" data-icon="scan">
+                Run OCR
+              </button>
+            </div>
+            <div id="suggest" hidden>
+              <p class="hint">
+                Keep the lines you need. Hover to locate text on the image.
+              </p>
+              <div id="proposal"></div>
+              <button id="useText" class="full outline">
+                Use suggested text
+              </button>
+              <label for="brush">Class for line boxes</label
+              ><select id="brush"></select>
+              <button id="useBoxes" class="full outline">Add line boxes</button>
+              <button id="dismiss" class="full">Dismiss</button>
+            </div>
+            <label for="text">Transcript</label>
+            <textarea
+              id="text"
+              rows="8"
+              maxlength="100000"
+              placeholder="Type here or use OCR…"
+            ></textarea>
+          </section>
+        </div>
+        <div class="foot">
+          <div class="row">
+            <label class="row"
+              ><input type="checkbox" id="review" />Reviewed</label
+            ><span id="total"></span>
+          </div>
+          <progress
+            id="progress"
+            max="1"
+            value="0"
+            aria-label="Dataset review progress"
+          ></progress>
+          <div class="row">
+            <button data-icon="terminal" id="agents">Connect agent</button
+            ><button
+              data-icon="keyboard"
+              id="keys"
+              aria-label="Shortcuts"
+              title="Keyboard shortcuts (?)"
+            ></button>
+          </div>
+        </div>
+      </aside>
+      <section id="workspace" aria-label="Image editor">
+        <div id="board">
+          <div id="stage">
+            <div id="paper" hidden>
+              <img id="photo" alt="" draggable="false" />
+              <div id="overlay"></div>
+              <div id="guide" hidden></div>
+              <div id="trace" hidden></div>
+            </div>
+            <div id="empty" hidden>
+              <h2 id="emptyTitle"></h2>
+              <p id="emptyInfo"></p>
+              <button id="start" class="primary"></button>
+            </div>
+          </div>
+          <button
+            id="expand"
+            data-icon="expand"
+            aria-label="Show sidebar"
+            title="Show sidebar"
+          ></button>
+          <div class="row meta">
+            <span id="filename"></span><span id="dimensions"></span>
+          </div>
+          <div class="tools" role="group" aria-label="Annotation tools">
+            <button
+              id="pointer"
+              data-icon="pointer"
+              aria-label="Drag and select"
+              data-tip="Drag and select   D"
+            ></button>
+            <button
+              id="box"
+              data-icon="box"
+              aria-label="Draw boxes"
+              data-tip="Draw boxes   B"
+            ></button>
+            <button
+              id="pan"
+              data-icon="hand"
+              aria-label="Pan image"
+              data-tip="Pan   Space"
+            ></button>
+            <button
+              id="scan"
+              data-icon="scan"
+              aria-label="Run local OCR"
+              data-tip="Local OCR   O"
+            ></button>
+            <hr />
+            <button
+              id="undo"
+              data-icon="undo"
+              aria-label="Undo"
+              data-tip="Undo   Ctrl Z"
+              disabled
+            ></button>
+            <button
+              id="redo"
+              data-icon="redo"
+              aria-label="Redo"
+              data-tip="Redo   Ctrl Shift Z"
+              disabled
+            ></button>
+            <button
+              id="remove"
+              data-icon="trash"
+              aria-label="Delete selected box"
+              data-tip="Delete box   Del"
+              disabled
+            ></button>
+          </div>
+          <div class="zoom row">
+            <button
+              id="minus"
+              data-icon="minus"
+              aria-label="Zoom out"
+              title="Zoom out (-)"
+            ></button>
+            <button id="actual" title="Actual size (Shift 1)">100%</button>
+            <button
+              id="plus"
+              data-icon="plus"
+              aria-label="Zoom in"
+              title="Zoom in (+)"
+            ></button>
+            <button
+              id="fit"
+              data-icon="fit"
+              title="Fit image (0)"
+              aria-label="Fit image"
+            ></button>
+          </div>
+          <div id="toolHint"></div>
+          <div id="message" role="status" hidden></div>
+          <div id="picker" hidden>
+            <div class="row">
+              <strong>Choose class</strong
+              ><button
+                id="cancelPick"
+                data-icon="close"
+                aria-label="Cancel"
+              ></button>
+            </div>
+            <input
+              id="pickSearch"
+              placeholder="Find or create class"
+              maxlength="60"
+              aria-label="Find or create class"
+            />
+            <div id="choices"></div>
+          </div>
+        </div>
+        <div id="strip" class="row">
+          <select id="filter" aria-label="Filter images">
+            <option value="All">All images</option>
+            <option>Pending</option>
+            <option>Reviewed</option>
+          </select>
+          <div id="images"></div>
+          <span id="local" class="row" data-icon="shield">Local</span>
+        </div>
+      </section>
+    </main>
+    <dialog id="shortcuts">
+      <div class="row">
+        <h2>Keyboard shortcuts</h2>
+        <button id="closeKeys" data-icon="close" aria-label="Close"></button>
+      </div>
+      <dl>
+        <dt>Draw / select</dt>
+        <dd>B / D</dd>
+        <dt>Choose class or tag</dt>
+        <dd>1–9</dd>
+        <dt>Hide annotations</dt>
+        <dd>H</dd>
+        <dt>Pan</dt>
+        <dd>Hold Space + drag</dd>
+        <dt>Zoom</dt>
+        <dd>Wheel or + / −</dd>
+        <dt>Fit / actual size</dt>
+        <dd>0 / Shift 1</dd>
+        <dt>Undo / redo</dt>
+        <dd>Ctrl Z / Ctrl Shift Z</dd>
+        <dt>Delete box</dt>
+        <dd>Delete</dd>
+        <dt>Duplicate box</dt>
+        <dd>Ctrl D</dd>
+        <dt>Repeat previous boxes</dt>
+        <dd>R</dd>
+        <dt>Run local OCR</dt>
+        <dd>O</dd>
+        <dt>Previous / next</dt>
+        <dd>← / →</dd>
+        <dt>Done and next</dt>
+        <dd>Enter</dd>
+        <dt>Cancel</dt>
+        <dd>Esc</dd>
+      </dl>
+    </dialog>
+    <dialog id="form">
+      <form>
+        <h2 id="formTitle"></h2>
+        <label for="name" id="nameLabel">Name</label
+        ><input id="name" required maxlength="60" autocomplete="off" />
+        <div id="classField">
+          <label for="classNames">Classes, separated by commas</label
+          ><input id="classNames" placeholder="Title, Date, Product ID" />
+        </div>
+        <p id="formError" role="alert"></p>
+        <div class="row">
+          <button type="button" id="cancel">Cancel</button
+          ><button id="submit" class="primary">Create</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="formats">
+      <div class="row">
+        <h2>Export dataset</h2>
+        <button id="closeFormats">Close</button>
+      </div>
+      <p>
+        Download all images with their original filenames in the manifest,
+        classes, boxes, review status and transcripts.
+      </p>
+      <a id="fullExport" class="button primary" data-icon="download"
+        >Full dataset ZIP</a
+      >
+      <p>
+        For AI Classifier, download reviewed images grouped by label. Each image
+        needs one label and each class needs at least two images.
+      </p>
+      <a
+        id="classifierExport"
+        class="button"
+        data-icon="download"
+        aria-disabled="true"
+        >Class folders ZIP</a
+      >
+      <p class="hint" id="eligibility" role="status"></p>
+    </dialog>
+    <dialog id="connect">
+      <div class="row">
+        <h2>Connect an agent</h2>
+        <button id="close">Close</button>
+      </div>
+      <p>
+        Start Studio, then configure a stdio MCP server in your agent. Use the
+        repository as the working directory.
+      </p>
+      <pre id="config"></pre>
+      <p>
+        Agents can read every Studio dataset, request images and run OCR. Add
+        <code>--allow-write</code> to permit review edits. Only connect agents
+        you trust with your data.
+      </p>
+      <a href="/openapi.json" target="_blank" rel="noopener"
+        >HTTP API schema ↗</a
+      >
+    </dialog>
+  </body>
+</html>

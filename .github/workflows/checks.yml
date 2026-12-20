@@ -1,0 +1,39 @@
+name: Source checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch this public revision
+        run: |
+          git init -q
+          git fetch --no-tags --depth=1 "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Check Python syntax and required distribution files
+        run: |
+          python3 -I - <<'PY'
+          from pathlib import Path
+          for folder in ("backend", "tests"):
+              for path in Path(folder).rglob("*.py"):
+                  compile(path.read_bytes(), str(path), "exec")
+          for name in ("LICENSE", "README.md", "CONTRIBUTING.md", "SECURITY.md",
+                       "backend/__main__.py", "web/workspace.html", "web/index.html",
+                       "requirements-studio.txt", "requirements-studio-ml.txt"):
+              if not Path(name).is_file():
+                  raise SystemExit(f"Missing file {name}")
+          PY
+      - name: Check browser scripts and whitespace
+        run: |
+          for file in web/*.js; do node --check "$file"; done
+          git diff-tree --root --check HEAD
