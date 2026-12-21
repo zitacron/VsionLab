@@ -8,7 +8,8 @@
       content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'"
     />
     <title>Annotate · Vsion Lab</title>
-    <link rel="icon" href="data:," />
+    <link rel="icon" type="image/svg+xml" href="mark.svg" />
+    <link rel="stylesheet" href="brand.css" />
     <link rel="stylesheet" href="studio.css" />
     <script defer src="studio.js"></script>
     <script defer src="canvas.js"></script>
@@ -22,11 +23,9 @@
           aria-label="Back to project"
           title="Back to project"
         ></button>
-        <h1 title="Vsion Lab">
-          <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
-            <rect x="0" y="0" width="32" height="32" rx="9" fill="#6942df" />
-            <path fill="white" d="M5 8h6l6 12-3 6zm15 0h7l-8 16-3-6z" /></svg
-          ><span>Vsion Lab</span>
+        <h1 class="brand" aria-label="Vsion Lab">
+          <img src="mark.svg" width="30" height="30" alt="" />
+          <span>Vsion Lab</span>
         </h1>
         <span class="divider"></span>
         <select id="sets" aria-label="Dataset"></select>

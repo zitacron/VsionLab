@@ -1,0 +1,42 @@
+:root {
+  --ink: #1d2031;
+  --muted: #63687b;
+  --line: #e2e4ed;
+  --accent: #5b39d6;
+  --pale: #efecff;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  flex: none;
+  font-size: 18px;
+  font-weight: 720;
+  letter-spacing: -0.7px;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+.brand img {
+  display: block;
+  width: 30px;
+  height: 30px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.btn.primary,
+.primary {
+  background: var(--accent);
+  color: white;
+  box-shadow: inset 0 1px 0 #ffffff24, 0 1px 2px #28196e20;
+}
+
+.btn.primary:hover,
+.primary:hover {
+  background: #4929bc;
+}
