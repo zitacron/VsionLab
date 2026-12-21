@@ -23,10 +23,12 @@ const icons = {
   settings:
     "M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10M7 4h4v4H7zM13 10h4v4h-4zM7 16h4v4H7z",
   agents: "M3 4h18v16H3zM7 9l3 3-3 3M13 15h4",
+  search: "M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6",
   plus: "M12 4v16M4 12h16",
 };
 const icon = (name) =>
   `<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[name]}"/></svg>`;
+$("connect").insertAdjacentHTML("afterbegin", icon("agents"));
 const projectLink = (key, view = "overview") => `#/project/${key}/${view}`;
 const editor = (key, id = "") => `/index.html?dataset=${key}&amp;image=${id}`;
 const thumb = (id) => `/api/images/${id}/file?thumbnail=true`;
@@ -111,6 +113,10 @@ function menu(project, view) {
 <small>Manage</small>${link("settings", "Project settings")}`
       : "") +
     link("agents", "Agents & API", "#/agents");
+  document.querySelector("nav [aria-current]")?.scrollIntoView({
+    block: "nearest",
+    inline: "center",
+  });
   const heading =
     { test: "Test & deploy", agents: "Agents & API", models: "Train & models" }[
       view
@@ -131,11 +137,11 @@ function dashboard(state) {
   return `<div class="dash">
    <section class="card"><div class="row"><h2>Dataset health</h2><span class="badge">${items.length} project${items.length === 1 ? "" : "s"}</span></div>
    <div class="health"><div class="ring" style="--done:${total ? (360 * done) / total : 0}deg"><b>${total ? Math.round((100 * done) / total) + "%" : "0%"}</b></div>
-   <div><h2>${total.toLocaleString()} images</h2><p>${done.toLocaleString()} reviewed</p><span class="badge warn">${(total - done).toLocaleString()} pending</span></div></div>
+   <div><h2>${total.toLocaleString()} images</h2><p>${done.toLocaleString()} reviewed</p>${total && done === total ? '<span class="badge good">All reviewed</span>' : total ? `<span class="badge warn">${(total - done).toLocaleString()} pending</span>` : ""}</div></div>
    <div class="row totals"><span><b>${count("boxes")}</b> Boxes</span><span><b>${count("versions")}</b> Versions</span><span><b>${count("models")}</b> Runs</span></div></section>
-   <section class="card"><div class="row"><h2>Local resources</h2><small>Host</small></div><div id="hardware">Reading…</div></section>
+   <section class="card"><div class="row"><h2>Local resources</h2></div><div id="hardware">Reading…</div></section>
    <section class="card"><div class="row"><h2>Training activity</h2><span id="activeJob" class="badge">Checking</span></div>
-   ${runs.length ? runs.map((r) => `<a class="row jobLink" href="${projectLink(r.p.id, "models")}"><span><b>${esc(r.p.name)}</b><small>#${r.id} · ${esc(r.metrics.task)} · v${r.metrics.version}</small></span><span class="badge">${esc(r.status)}</span></a>`).join("") : `<div class="noJobs">${icon("models")}<h3>No training runs yet</h3><p>Review images, then generate a version in your project to start training.</p></div>`}</section>
+   ${runs.length ? runs.map((r) => `<a class="row jobLink" href="${projectLink(r.p.id, "models")}"><span><b>${esc(r.p.name)}</b><small>#${r.id} · ${esc(r.metrics.task)} · v${r.metrics.version}</small></span><span class="badge">${esc(r.status)}</span></a>`).join("") : `<div class="noJobs">${icon("models")}<h3>No training runs yet</h3><p>Create a dataset version to start training.</p></div>`}</section>
   </div>`;
 }
 function monitor() {
@@ -187,13 +193,9 @@ function monitor() {
 function projects(state) {
   const items = state.projects;
   main.innerHTML =
-    title(
-      "Projects",
-      "Workspace overview",
-      `<button id="new" class="primary">${icon("plus")}New project</button>`,
-    ) +
+    `<div class="projectTitle"><h1>Projects</h1><button id="new" class="primary">${icon("plus")}New project</button></div>` +
     dashboard(state) +
-    `<div class="row"><h2>All projects</h2><input type="search" id="search" aria-label="Search projects" placeholder="Search projects"></div><div id="projects"></div>`;
+    `<div class="row"><h2>All projects</h2><label class="projectSearch">${icon("search")}<input type="search" id="search" aria-label="Search projects" placeholder="Search projects"></label></div><div id="projects"></div>`;
   monitor();
   $("new").onclick = () =>
     dialog(
